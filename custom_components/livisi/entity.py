@@ -36,6 +36,14 @@ def create_device_info(config_entry, device, device_name=None, controller_regist
     if device_name is None:
         device_name = device.name or "Unknown"
 
+    # via_device_id must be the internal device registry UUID of the SHC hub,
+    # not a (DOMAIN, ...) identifier tuple. Only pass it if we know the hub UUID.
+    # Passed to the constructor: item assignment on DeviceInfo is deprecated
+    # (DeviceInfo is a dataclass in recent Home Assistant versions).
+    via_device_kwargs = {}
+    if controller_registry_id is not None:
+        via_device_kwargs["via_device_id"] = controller_registry_id
+
     device_info = DeviceInfo(
         identifiers={(DOMAIN, device.id)},
         manufacturer=device.manufacturer,
@@ -44,11 +52,8 @@ def create_device_info(config_entry, device, device_name=None, controller_regist
         name=device_name,
         suggested_area=device.room,
         configuration_url=f"http://{config_entry.data[CONF_HOST]}/#/device/{device.id}",
+        **via_device_kwargs,
     )
-    # via_device_id must be the internal device registry UUID of the SHC hub,
-    # not a (DOMAIN, ...) identifier tuple. Only set it if we know the hub UUID.
-    if controller_registry_id is not None:
-        device_info["via_device_id"] = controller_registry_id
     return device_info
 
 
